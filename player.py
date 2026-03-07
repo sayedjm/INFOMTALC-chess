@@ -10,41 +10,43 @@ from chess_tournament import Player
 
 
 class TransformerPlayer(Player):
-    def __init__(self, name: str = "student_sayedjm"):
+    def __init__(
+            self,
+            name: str = "Sayed_Jamiel",
+            base_model_id: str = "ministral/Ministral-3b-instruct",
+            lora_model_id: str = "sayedjm/Ministral-3b-instruct_fine_tunning_v5"
+    ):
         super().__init__(name)
-        torch.cuda.empty_cache()
+
+        self.base_model_id = base_model_id
+        self.lora_model_id = lora_model_id
         self.device = "cuda" if torch.cuda.is_available() else "cpu"
 
-        base_model_id = "ministral/Ministral-3b-instruct"
         bnb_config = BitsAndBytesConfig(
             load_in_4bit=True,
             bnb_4bit_quant_type="nf4",
             bnb_4bit_compute_dtype=torch.bfloat16,
         )
 
-        self.tokenizer = AutoTokenizer.from_pretrained(base_model_id)
+        self.tokenizer = AutoTokenizer.from_pretrained(self.base_model_id)
         if self.tokenizer.pad_token is None:
             self.tokenizer.pad_token = self.tokenizer.eos_token
 
         base_model = AutoModelForCausalLM.from_pretrained(
-            base_model_id,
+            self.base_model_id,
             quantization_config=bnb_config,
             device_map="auto"
         )
 
-        lora_model_id = "sayedjm/Ministral-3b-instruct_fine_tunning_v3"
-        self.model = PeftModel.from_pretrained(base_model, lora_model_id)
+        self.model = PeftModel.from_pretrained(base_model, self.lora_model_id)
         self.model.eval()
 
         self.uci_pattern = re.compile(r"([a-h][1-8][a-h][1-8][qrbn]?)")
 
-    def get_move(self, fen: str) -> str | None:
+    def get_move(self, fen: str):
         board = chess.Board(fen)
         prompt = f"FEN: {fen}\nMove:\n"
         legal_moves = [m.uci() for m in board.legal_moves]
-
-        if not legal_moves:
-            return None
 
         inputs = self.tokenizer(prompt, return_tensors="pt").to(self.device)
 
@@ -54,7 +56,6 @@ class TransformerPlayer(Player):
                     **inputs,
                     max_new_tokens=5,
                     do_sample=False,
-                    temperature=0.1,
                     eos_token_id=self.tokenizer.eos_token_id,
                     pad_token_id=self.tokenizer.pad_token_id
                 )
@@ -65,7 +66,6 @@ class TransformerPlayer(Player):
             if match:
                 move_str = match.group(1).lower()
                 if move_str in legal_moves:
-                    # print(f"Predict move (direct): {move_str}")
                     return move_str
 
             move_scores = []
@@ -92,5 +92,4 @@ class TransformerPlayer(Player):
             return best_move
 
         except Exception as e:
-            #print(f"Error: {e}")
             return None

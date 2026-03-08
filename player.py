@@ -14,7 +14,7 @@ class TransformerPlayer(Player):
             self,
             name: str = "Sayed_Jamiel",
             base_model_id: str = "ministral/Ministral-3b-instruct",
-            lora_model_id: str = "sayedjm/Ministral-3b-instruct_fine_tunning_v5"
+            lora_model_id: str = "sayedjm/Ministral-3b-instruct_fine_tunning_v8"
     ):
         super().__init__(name)
 

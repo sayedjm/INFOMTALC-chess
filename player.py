@@ -43,6 +43,11 @@ class TransformerPlayer(Player):
 
         self.uci_pattern = re.compile(r"([a-h][1-8][a-h][1-8][qrbn]?)")
 
+    def random_legal(self, fen: str):
+        board = chess.Board(fen)
+        moves = list(board.legal_moves)
+        return random.choice(moves).uci() if moves else None
+
     def get_move(self, fen: str):
         board = chess.Board(fen)
         prompt = f"FEN: {fen}\nMove:\n"
@@ -92,4 +97,4 @@ class TransformerPlayer(Player):
             return best_move
 
         except Exception as e:
-            return None
+            return self.random_legal(fen)
